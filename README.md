@@ -23,12 +23,81 @@ Application de traçabilité pharmaceutique et de contrôle de la chaîne du fro
 └── README.md
 ```
 
-## Prérequis
+## Prérequis et installation complète
+
+Les outils suivants sont nécessaires pour exécuter le réseau Hyperledger Fabric et l'application cliente :
 
 - **Docker** & **Docker Compose** (en cours d'exécution)
-- **Git**, **cURL**, **Bash** (WSL2 recommandé sur Windows)
-- **Go 1.21+** (dans WSL2/Linux pour le packaging du chaincode)
-- **Python 3.10+** (pour le serveur client et l'interface web, aucune dépendance externe requise)
+- **Git**, **cURL**, **jq** et **Bash**
+- **Go 1.21+** (pour compiler et packager le chaincode)
+- **Python 3.10+** (pour le serveur client et l'interface web, aucune dépendance `pip` externe requise)
+
+### Option A — Windows (WSL2 + Docker Desktop)
+
+1. **Installer WSL2 (Ubuntu)** dans PowerShell (Administrateur) puis redémarrer le PC si demandé :
+   ```powershell
+   wsl --install
+   ```
+2. **Installer Docker Desktop** depuis [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/), le lancer, puis activer l'intégration WSL2 dans **Settings → Resources → WSL Integration** pour votre distribution Ubuntu.
+3. **Installer Git et Python 3.10+** sur Windows :
+   ```powershell
+   winget install Git.Git Python.Python.3.12
+   ```
+   Configurer Git pour éviter les problèmes de fins de ligne et de chemins longs :
+   ```powershell
+   git config --global core.autocrlf false
+   git config --global core.longpaths true
+   ```
+4. **Installer cURL, jq et Go 1.21+ dans le terminal Ubuntu (WSL2)** :
+   ```bash
+   sudo apt-get update && sudo apt-get install -y git curl jq
+   curl -LO https://go.dev/dl/go1.22.5.linux-amd64.tar.gz
+   sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf go1.22.5.linux-amd64.tar.gz
+   rm go1.22.5.linux-amd64.tar.gz
+   echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc
+   source ~/.bashrc
+   ```
+
+### Option B — Linux (Ubuntu / Debian)
+
+```bash
+# 1. Outils de base et Python
+sudo apt-get update && sudo apt-get install -y git curl jq python3 ca-certificates
+
+# 2. Docker Engine & Docker Compose plugin
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker "$USER"
+newgrp docker
+
+# 3. Go 1.22+
+curl -LO https://go.dev/dl/go1.22.5.linux-amd64.tar.gz
+sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf go1.22.5.linux-amd64.tar.gz
+rm go1.22.5.linux-amd64.tar.gz
+echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc
+source ~/.bashrc
+```
+
+### Option C — macOS (Homebrew)
+
+1. Installer [Docker Desktop for Mac](https://www.docker.com/products/docker-desktop/) et le démarrer.
+2. Installer les autres prérequis via Homebrew :
+   ```bash
+   brew install git curl jq go python@3.12
+   ```
+
+### Vérification des prérequis
+
+Avant de lancer le projet, vérifiez que toutes les commandes répondent correctement (et que Docker est bien démarré) :
+
+```bash
+docker --version
+docker compose version
+git --version
+curl --version
+jq --version
+go version
+python --version || python3 --version
+```
 
 ## Démarrage rapide
 
