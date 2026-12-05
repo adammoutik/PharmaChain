@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PharmaChain — Traçabilité Chaîne du Froid (Hyperledger Fabric)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .org-bar { display: flex; align-items: center; gap: 10px; background: var(--surface); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); }
+    select, input, button { background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 0.9rem; }
+    button { background: #0284c7; border-color: #0284c7; cursor: pointer; font-weight: 600; }
+    button:hover { background: #0369a1; }
+    button.secondary { background: var(--surface); border-color: var(--border); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h2 { margin: 0 0 12px 0; font-size: 1.05rem; color: var(--accent); }
+    .form-row { display: flex; flex-direction: column; gap: 8px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .CREATED { background: #1e3a8a; color: #bfdbfe; }
+    .IN_TRANSIT { background: #78350f; color: #fde68a; }
+    .DELIVERED { background: #14532d; color: #bbf7d0; }
+    .QUARANTINED { background: #7f1d1d; color: #fecaca; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    #log { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; white-space: pre-wrap; max-height: 220px; overflow-y: auto; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>PharmaChain — Traçabilité Pharmaceutique</h1>
+        <div class="subtitle">Hyperledger Fabric • Canal <code>mychannel</code> • Chaincode <code>pharmachain</code></div>
+      </div>
+      <div class="org-bar">
+        <label for="orgSelect">Identité active :</label>
+        <select id="orgSelect" onchange="loadBatches()">
+          <option value="org1">Org1 — PharmaLab (Org1MSP :7051)</option>
+          <option value="org2">Org2 — MedDistrib (Org2MSP :9051)</option>
+        </select>
+        <button class="secondary" onclick="loadBatches()">Actualiser</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Créer un lot (Org1)</h2>
+        <div class="form-row">
+          <input id="cBatchId" placeholder="ID du lot (ex: LOT-2026-010)" />
+          <input id="cProduct" placeholder="Nom du produit" />
+          <input id="cQty" type="number" placeholder="Quantité" value="1000" />
+          <div style="display:flex; gap:8px;">
+            <input id="cMin" type="number" step="0.1" placeholder="Min °C" value="2.0" style="width:50%" />
+            <input id="cMax" type="number" step="0.1" placeholder="Max °C" value="8.0" style="width:50%" />
+          </div>
+          <input id="cExpiry" placeholder="Expiration (YYYY-MM-DD)" value="2027-12-31" />
+          <button onclick="createBatch()">Enregistrer sur le registre</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Expédier un lot (Propriétaire)</h2>
+        <div class="form-row">
+          <input id="sBatchId" placeholder="ID du lot (ex: LOT-2026-001)" />
+          <input id="sTarget" placeholder="Destinataire MSP" value="Org2MSP" />
+          <button onclick="shipBatch()">Expédier (IN_TRANSIT)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3. Relevé température (Org1 / Org2)</h2>
+        <div class="form-row">
+          <input id="tBatchId" placeholder="ID du lot" />
+          <input id="tTemp" type="number" step="0.1" placeholder="Température (°C)" value="4.5" />
+          <input id="tLoc" placeholder="Lieu / Capteur" value="Camion réfrigéré #4" />
+          <button onclick="recordTemp()">Enregistrer relevé</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4. Confirmer livraison (Org2)</h2>
+        <div class="form-row">
+          <input id="dBatchId" placeholder="ID du lot" />
+          <button onclick="confirmDelivery()">Valider réception (DELIVERED)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Registre des lots pharmaceutiques</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ID Lot</th>
+            <th>Produit</th>
+            <th>Propriétaire</th>
+            <th>Plage °C</th>
+            <th>Statut</th>
+            <th>Relevés</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="batchesBody">
+          <tr><td colspan="7" style="color:var(--muted)">Chargement...</td></tr>
+        </tbody>
+      </table>
+      <div id="log">Prêt.</div>
+    </div>
+  </div>
+
+  <script>
+    const org = () => document.getElementById('orgSelect').value;
+    const logEl = document.getElementById('log');
+
+    function writeLog(title, data) {
+      const ts = new Date().toLocaleTimeString();
+      logEl.textContent = `[${ts}] ${title}\n${typeof data === 'string' ? data : JSON.stringify(data, null, 2)}`;
+    }
+
+    async function api(path, method = 'GET', body = null) {
+      const opts = { method, headers: { 'X-Fabric-Org': org(), 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify({ ...body, org: org() });
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erreur API');
+      return data;
+    }
+
+    async function loadBatches() {
+      try {
+        const data = await api('/api/batches');
+        const tbody = document.getElementById('batchesBody');
+        if (!data.batches.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">Aucun lot enregistré.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.batches.map(b => `
+          <tr>
+            <td><strong>${b.batchID}</strong></td>
+            <td>${b.productName}<br><small style="color:var(--muted)">Qté: ${b.quantity} • Exp: ${b.expiryDate}</small></td>
+            <td>${b.currentOwnerMSP}</td>
+            <td>${b.minTempC}°C .. ${b.maxTempC}°C</td>
+            <td><span class="badge ${b.status}">${b.status}</span></td>
+            <td>${(b.temperatureLogs || []).map(t => `${t.tempC}°C (${t.recordedByMSP})`).join('<br>') || '—'}</td>
+            <td><button class="secondary" onclick="showHistory('${b.batchID}')">Historique</button></td>
+          </tr>
+        `).join('');
+        writeLog(`Consultation depuis ${org().toUpperCase()}`, `${data.batches.length} lot(s) récupéré(s).`);
+      } catch (e) {
+        writeLog('Erreur', e.message);
+      }
+    }
+
+    async function createBatch() {
+      try {
+        const res = await api('/api/batches/create', 'POST', {
+          batchID: document.getElementById('cBatchId').value,
+          productName: document.getElementById('cProduct').value,
+          quantity: Number(document.getElementById('cQty').value),
+          minTempC: Number(document.getElementById('cMin').value),
+          maxTempC: Number(document.getElementById('cMax').value),
+          expiryDate: document.getElementById('cExpiry').value,
+        });
+        writeLog('Lot créé', res);
+        await loadBatches();
+      } catch (e) { writeLog('Erreur création', e.message); }
+    }
+
+    async function shipBatch() {
+      try {
+        const res = await api('/api/batches/ship', 'POST', {
+          batchID: document.getElementById('sBatchId').value,
+          targetMSP: document.getElementById('sTarget').value,
+        });
+        writeLog('Lot expédié', res);
+        await loadBatches();
+      } catch (e) { writeLog('Erreur expédition', e.message); }
+    }
+
+    async function recordTemp() {
+      try {
+        const res = await api('/api/batches/temperature', 'POST', {
+          batchID: document.getElementById('tBatchId').value,
+          tempC: Number(document.getElementById('tTemp').value),
+          location: document.getElementById('tLoc').value,
+        });
+        writeLog('Température enregistrée', res);
+        await loadBatches();
+      } catch (e) { writeLog('Erreur relevé', e.message); }
+    }
+
+    async function confirmDelivery() {
+      try {
+        const res = await api('/api/batches/deliver', 'POST', {
+          batchID: document.getElementById('dBatchId').value,
+        });
+        writeLog('Livraison confirmée', res);
+        await loadBatches();
+      } catch (e) { writeLog('Erreur livraison', e.message); }
+    }
+
+    async function showHistory(batchID) {
+      try {
+        const res = await api(`/api/batches/${encodeURIComponent(batchID)}/history`);
+        writeLog(`Historique immutable (${batchID})`, res.history);
+      } catch (e) { writeLog('Erreur historique', e.message); }
+    }
+
+    loadBatches();
+  </script>
+</body>
+</html>
