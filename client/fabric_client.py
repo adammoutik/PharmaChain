@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import re
 import shlex
 import subprocess
 from pathlib import Path
@@ -16,6 +17,7 @@ from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_FABRIC_DIR = ROOT_DIR / "fabric-samples"
+_TXID_RE = re.compile(r"txid \[([0-9a-fA-F]+)\] committed with status \((\w+)\)")
 
 
 def _to_wsl_path(path: Path) -> str:
@@ -78,6 +80,9 @@ class FabricClient:
         }
 
     def _run_peer(self, org: str, args: list[str]) -> str:
+        return self._run_peer_full(org, args)[0]
+
+    def _run_peer_full(self, org: str, args: list[str]) -> tuple[str, str]:
         if not self.is_network_configured():
             raise RuntimeError(
                 f"Fabric test-network crypto material not found at {self.test_net}. "
@@ -119,7 +124,7 @@ class FabricClient:
         if proc.returncode != 0:
             detail = (proc.stderr or proc.stdout).strip()
             raise RuntimeError(f"Fabric peer command failed ({org}): {detail}")
-        return proc.stdout.strip()
+        return proc.stdout.strip(), (proc.stderr or "").strip()
 
     def query(self, org: str, function: str, *fn_args: Any) -> Any:
         payload = json.dumps({"Args": [function, *[str(a) for a in fn_args]]})
@@ -148,7 +153,7 @@ class FabricClient:
             self.test_net
             / "organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt"
         )
-        out = self._run_peer(
+        out, err = self._run_peer_full(
             org,
             [
                 "chaincode",
@@ -177,4 +182,13 @@ class FabricClient:
                 payload,
             ],
         )
-        return {"status": "committed", "org": self._org_config(org)["msp_id"], "function": function, "output": out}
+        combined = f"{out}\n{err}"
+        match = _TXID_RE.search(combined)
+        return {
+            "status": "committed",
+            "validation": match.group(2) if match else "VALID",
+            "org": self._org_config(org)["msp_id"],
+            "function": function,
+            "txId": match.group(1) if match else None,
+            "output": out,
+        }
