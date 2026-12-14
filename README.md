@@ -10,11 +10,14 @@ Application de traçabilité pharmaceutique et de contrôle de la chaîne du fro
 │   ├── main.go
 │   └── pharmachain.go
 ├── client/                     # Application cliente Python (API REST + UI Web + CLI)
-│   ├── static/index.html       # Interface Web multi-organisations (Org1 / Org2)
+│   ├── static/                 # Interface Web multi-organisations (Org1 / Org2)
+│   │   ├── index.html          # Point d'entrée de l'application (Tableau de bord, Lots, Alertes, Journal, Réseau)
+│   │   └── assets/             # Styles (app.css), logique client (app.js, theme.js) et favicon
+│   ├── demo_ledger.py          # Registre simulé en mémoire (mode --demo, règles identiques au chaincode)
 │   ├── fabric_client.py        # Passerelle CLI peer (bascule dynamique Org1MSP / Org2MSP)
-│   ├── server.py               # Serveur HTTP API & UI (port 8080)
+│   ├── server.py               # Serveur HTTP API & UI (port 8080, validation & en-têtes CSP)
 │   ├── cli_demo.py             # Démonstration automatisée bout-en-bout
-│   └── test_client.py          # Tests unitaires du client
+│   └── test_client.py          # Tests unitaires et d'intégration API
 ├── scripts/
 │   └── fabric.sh               # Bootstrap fabric-samples, démarrage réseau, déploiement & démo
 ├── docs/
@@ -123,13 +126,27 @@ Ce script :
 
 ### 2. Lancer l'application cliente (API + Interface Web)
 
+Avec le réseau Hyperledger Fabric démarré :
+
 ```bash
 python client/server.py
 ```
 
-Ouvrir ensuite [http://127.0.0.1:8080](http://127.0.0.1:8080) dans un navigateur. Le sélecteur en haut à droite permet de basculer entre **Org1 (PharmaLab)** et **Org2 (MedDistrib)**.
+Pour prévisualiser ou présenter l'interface sans démarrer Docker/Fabric (registre simulé en mémoire avec les mêmes règles métier et un jeu de lots pré-rempli) :
 
-### 3. Exécuter la démonstration inter-organisations en CLI
+```bash
+python client/server.py --demo
+```
+
+Ouvrir ensuite [http://127.0.0.1:8080](http://127.0.0.1:8080) dans un navigateur. Le sélecteur d'identité en haut à droite permet de basculer entre **Org1 (PharmaLab)** et **Org2 (MedDistrib)** ; l'interface adapte les actions autorisées, affiche les courbes de température, les alertes de chaîne du froid, le journal des transactions et l'historique immuable par lot.
+
+### 3. Exécuter les tests client et API
+
+```bash
+python -m unittest discover -s client -p "test_*.py" -v
+```
+
+### 4. Exécuter la démonstration inter-organisations en CLI
 
 ```bash
 ./scripts/fabric.sh demo
@@ -137,7 +154,7 @@ Ouvrir ensuite [http://127.0.0.1:8080](http://127.0.0.1:8080) dans un navigateur
 python client/cli_demo.py
 ```
 
-### 4. Arrêter le réseau
+### 5. Arrêter le réseau
 
 ```bash
 ./scripts/fabric.sh down
