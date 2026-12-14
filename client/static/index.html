@@ -3,227 +3,132 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PharmaChain — Traçabilité Chaîne du Froid (Hyperledger Fabric)</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --err: #ef4444;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
-    .container { max-width: 1180px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
-    h1 { margin: 0; font-size: 1.5rem; }
-    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .org-bar { display: flex; align-items: center; gap: 10px; background: var(--surface); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); }
-    select, input, button { background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 0.9rem; }
-    button { background: #0284c7; border-color: #0284c7; cursor: pointer; font-weight: 600; }
-    button:hover { background: #0369a1; }
-    button.secondary { background: var(--surface); border-color: var(--border); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 24px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .card h2 { margin: 0 0 12px 0; font-size: 1.05rem; color: var(--accent); }
-    .form-row { display: flex; flex-direction: column; gap: 8px; }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
-    .CREATED { background: #1e3a8a; color: #bfdbfe; }
-    .IN_TRANSIT { background: #78350f; color: #fde68a; }
-    .DELIVERED { background: #14532d; color: #bbf7d0; }
-    .QUARANTINED { background: #7f1d1d; color: #fecaca; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    th { color: var(--muted); font-weight: 600; }
-    #log { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; white-space: pre-wrap; max-height: 220px; overflow-y: auto; margin-top: 16px; }
-  </style>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="PharmaChain — traçabilité pharmaceutique et contrôle de la chaîne du froid sur Hyperledger Fabric." />
+  <title>PharmaChain · Traçabilité chaîne du froid</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/app.css" />
+  <script src="assets/theme.js"></script>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>PharmaChain — Traçabilité Pharmaceutique</h1>
-        <div class="subtitle">Hyperledger Fabric • Canal <code>mychannel</code> • Chaincode <code>pharmachain</code></div>
-      </div>
-      <div class="org-bar">
-        <label for="orgSelect">Identité active :</label>
-        <select id="orgSelect" onchange="loadBatches()">
-          <option value="org1">Org1 — PharmaLab (Org1MSP :7051)</option>
-          <option value="org2">Org2 — MedDistrib (Org2MSP :9051)</option>
-        </select>
-        <button class="secondary" onclick="loadBatches()">Actualiser</button>
-      </div>
-    </header>
+  <!-- Icon sprite (Lucide, ISC license) -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+    <symbol id="i-package" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="i-package-check" viewBox="0 0 24 24"><path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15"/><path d="M3.29 7 12 12l8.71-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-octagon" viewBox="0 0 24 24"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-factory" viewBox="0 0 24 24"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></symbol>
+    <symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12"/><path d="M6 14h12"/><rect width="12" height="12" x="6" y="10"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-blocks" viewBox="0 0 24 24"><rect width="7" height="7" x="14" y="3" rx="1"/><path d="M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="m10 20-1.25-2.5L6 18"/><path d="M10 4 8.75 6.5 6 6"/><path d="m14 20 1.25-2.5L18 18"/><path d="m14 4 1.25 2.5L18 6"/><path d="m17 21-3-6h-4"/><path d="m17 3-3 6 1.5 3"/><path d="M2 12h6.5L10 9"/><path d="m20 10-1.5 2 1.5 2"/><path d="M22 12h-6.5L14 15"/><path d="m4 10 1.5 2L4 14"/><path d="m7 21 3-6-1.5-3"/><path d="m7 3 3 6h4"/></symbol>
+  </svg>
 
-    <div class="grid">
-      <div class="card">
-        <h2>1. Créer un lot (Org1)</h2>
-        <div class="form-row">
-          <input id="cBatchId" placeholder="ID du lot (ex: LOT-2026-010)" />
-          <input id="cProduct" placeholder="Nom du produit" />
-          <input id="cQty" type="number" placeholder="Quantité" value="1000" />
-          <div style="display:flex; gap:8px;">
-            <input id="cMin" type="number" step="0.1" placeholder="Min °C" value="2.0" style="width:50%" />
-            <input id="cMax" type="number" step="0.1" placeholder="Max °C" value="8.0" style="width:50%" />
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><svg class="icon"><use href="#i-snow"/></svg></div>
+        <div>
+          <div class="brand-name">PharmaChain</div>
+          <div class="brand-sub">Chaîne du froid · Fabric</div>
+        </div>
+      </div>
+
+      <div class="nav-label">Pilotage</div>
+      <nav class="nav" id="nav">
+        <a href="#/dashboard" data-view="dashboard"><svg class="icon"><use href="#i-dashboard"/></svg>Tableau de bord</a>
+        <a href="#/batches" data-view="batches"><svg class="icon"><use href="#i-package"/></svg>Lots<span class="count" id="navCountBatches">–</span></a>
+        <a href="#/alerts" data-view="alerts"><svg class="icon"><use href="#i-alert"/></svg>Alertes<span class="count" id="navCountAlerts">–</span></a>
+      </nav>
+      <div class="nav-label">Registre</div>
+      <nav class="nav">
+        <a href="#/activity" data-view="activity"><svg class="icon"><use href="#i-file"/></svg>Journal des transactions</a>
+        <a href="#/network" data-view="network"><svg class="icon"><use href="#i-network"/></svg>Réseau</a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="net-card">
+          <div class="net-status"><span class="dot" id="netDot"></span><span id="netLabel">Connexion…</span></div>
+          <div class="row"><span>Canal</span><span id="netChannel">—</span></div>
+          <div class="row"><span>Chaincode</span><span id="netChaincode">—</span></div>
+          <div class="row"><span>Mode</span><span id="netMode">—</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div class="banner" id="demoBanner" hidden>
+        <svg class="icon sm"><use href="#i-info"/></svg>
+        <span><strong>Mode démonstration</strong> — registre simulé en mémoire, règles identiques au chaincode. Aucune transaction n'est envoyée au réseau Fabric.</span>
+      </div>
+      <div class="banner error" id="errorBanner" hidden>
+        <svg class="icon sm"><use href="#i-octagon"/></svg>
+        <span id="errorBannerText"></span>
+      </div>
+
+      <header class="topbar">
+        <button class="btn ghost icon-only menu-btn" data-action="toggle-nav" aria-label="Menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+        <div class="page-heading">
+          <h1 id="pageTitle">Tableau de bord</h1>
+          <p id="pageSubtitle">Vue d'ensemble du registre partagé</p>
+        </div>
+        <div class="topbar-actions">
+          <label class="search">
+            <span class="sr-only">Rechercher un lot</span>
+            <svg class="icon sm"><use href="#i-search"/></svg>
+            <input id="globalSearch" type="search" placeholder="Rechercher un lot…" autocomplete="off" />
+            <span class="kbd">/</span>
+          </label>
+          <button class="btn ghost icon-only" data-action="toggle-theme" aria-label="Changer de thème" title="Thème clair / sombre">
+            <svg class="icon"><use href="#i-moon" id="themeIcon"/></svg>
+          </button>
+          <div class="org-switch" id="orgSwitch">
+            <button class="org-btn" data-action="toggle-org-menu" aria-haspopup="menu" aria-expanded="false" id="orgBtn"></button>
+            <div class="menu" id="orgMenu" role="menu" hidden></div>
           </div>
-          <input id="cExpiry" placeholder="Expiration (YYYY-MM-DD)" value="2027-12-31" />
-          <button onclick="createBatch()">Enregistrer sur le registre</button>
+          <button class="btn primary" data-action="new-batch" id="newBatchBtn">
+            <svg class="icon sm"><use href="#i-plus"/></svg><span class="btn-label">Nouveau lot</span>
+          </button>
         </div>
-      </div>
+      </header>
 
-      <div class="card">
-        <h2>2. Expédier un lot (Propriétaire)</h2>
-        <div class="form-row">
-          <input id="sBatchId" placeholder="ID du lot (ex: LOT-2026-001)" />
-          <input id="sTarget" placeholder="Destinataire MSP" value="Org2MSP" />
-          <button onclick="shipBatch()">Expédier (IN_TRANSIT)</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>3. Relevé température (Org1 / Org2)</h2>
-        <div class="form-row">
-          <input id="tBatchId" placeholder="ID du lot" />
-          <input id="tTemp" type="number" step="0.1" placeholder="Température (°C)" value="4.5" />
-          <input id="tLoc" placeholder="Lieu / Capteur" value="Camion réfrigéré #4" />
-          <button onclick="recordTemp()">Enregistrer relevé</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>4. Confirmer livraison (Org2)</h2>
-        <div class="form-row">
-          <input id="dBatchId" placeholder="ID du lot" />
-          <button onclick="confirmDelivery()">Valider réception (DELIVERED)</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Registre des lots pharmaceutiques</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>ID Lot</th>
-            <th>Produit</th>
-            <th>Propriétaire</th>
-            <th>Plage °C</th>
-            <th>Statut</th>
-            <th>Relevés</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="batchesBody">
-          <tr><td colspan="7" style="color:var(--muted)">Chargement...</td></tr>
-        </tbody>
-      </table>
-      <div id="log">Prêt.</div>
+      <main class="content" id="view" tabindex="-1"></main>
     </div>
   </div>
 
-  <script>
-    const org = () => document.getElementById('orgSelect').value;
-    const logEl = document.getElementById('log');
+  <div id="drawerRoot"></div>
+  <div id="modalRoot"></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
 
-    function writeLog(title, data) {
-      const ts = new Date().toLocaleTimeString();
-      logEl.textContent = `[${ts}] ${title}\n${typeof data === 'string' ? data : JSON.stringify(data, null, 2)}`;
-    }
-
-    async function api(path, method = 'GET', body = null) {
-      const opts = { method, headers: { 'X-Fabric-Org': org(), 'Content-Type': 'application/json' } };
-      if (body) opts.body = JSON.stringify({ ...body, org: org() });
-      const res = await fetch(path, opts);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erreur API');
-      return data;
-    }
-
-    async function loadBatches() {
-      try {
-        const data = await api('/api/batches');
-        const tbody = document.getElementById('batchesBody');
-        if (!data.batches.length) {
-          tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted)">Aucun lot enregistré.</td></tr>';
-          return;
-        }
-        tbody.innerHTML = data.batches.map(b => `
-          <tr>
-            <td><strong>${b.batchID}</strong></td>
-            <td>${b.productName}<br><small style="color:var(--muted)">Qté: ${b.quantity} • Exp: ${b.expiryDate}</small></td>
-            <td>${b.currentOwnerMSP}</td>
-            <td>${b.minTempC}°C .. ${b.maxTempC}°C</td>
-            <td><span class="badge ${b.status}">${b.status}</span></td>
-            <td>${(b.temperatureLogs || []).map(t => `${t.tempC}°C (${t.recordedByMSP})`).join('<br>') || '—'}</td>
-            <td><button class="secondary" onclick="showHistory('${b.batchID}')">Historique</button></td>
-          </tr>
-        `).join('');
-        writeLog(`Consultation depuis ${org().toUpperCase()}`, `${data.batches.length} lot(s) récupéré(s).`);
-      } catch (e) {
-        writeLog('Erreur', e.message);
-      }
-    }
-
-    async function createBatch() {
-      try {
-        const res = await api('/api/batches/create', 'POST', {
-          batchID: document.getElementById('cBatchId').value,
-          productName: document.getElementById('cProduct').value,
-          quantity: Number(document.getElementById('cQty').value),
-          minTempC: Number(document.getElementById('cMin').value),
-          maxTempC: Number(document.getElementById('cMax').value),
-          expiryDate: document.getElementById('cExpiry').value,
-        });
-        writeLog('Lot créé', res);
-        await loadBatches();
-      } catch (e) { writeLog('Erreur création', e.message); }
-    }
-
-    async function shipBatch() {
-      try {
-        const res = await api('/api/batches/ship', 'POST', {
-          batchID: document.getElementById('sBatchId').value,
-          targetMSP: document.getElementById('sTarget').value,
-        });
-        writeLog('Lot expédié', res);
-        await loadBatches();
-      } catch (e) { writeLog('Erreur expédition', e.message); }
-    }
-
-    async function recordTemp() {
-      try {
-        const res = await api('/api/batches/temperature', 'POST', {
-          batchID: document.getElementById('tBatchId').value,
-          tempC: Number(document.getElementById('tTemp').value),
-          location: document.getElementById('tLoc').value,
-        });
-        writeLog('Température enregistrée', res);
-        await loadBatches();
-      } catch (e) { writeLog('Erreur relevé', e.message); }
-    }
-
-    async function confirmDelivery() {
-      try {
-        const res = await api('/api/batches/deliver', 'POST', {
-          batchID: document.getElementById('dBatchId').value,
-        });
-        writeLog('Livraison confirmée', res);
-        await loadBatches();
-      } catch (e) { writeLog('Erreur livraison', e.message); }
-    }
-
-    async function showHistory(batchID) {
-      try {
-        const res = await api(`/api/batches/${encodeURIComponent(batchID)}/history`);
-        writeLog(`Historique immutable (${batchID})`, res.history);
-      } catch (e) { writeLog('Erreur historique', e.message); }
-    }
-
-    loadBatches();
-  </script>
+  <script src="assets/app.js"></script>
 </body>
 </html>
